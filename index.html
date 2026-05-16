@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APEXGRID | BEYOND THE GRID</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Hanken+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="/src/style.css">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#ffb4aa",
+            "secondary-container": "#00eefc",
+            "background": "#131314",
+            "surface": "#131314",
+            "surface-container-highest": "#353436",
+            "surface-container-lowest": "#0e0e0f",
+            "error-container": "#93000a",
+            "on-surface": "#e5e2e3",
+            "on-surface-variant": "#e9bcb6",
+            "primary-container": "#ff5546"
+          },
+          "fontFamily": {
+            "headline-md": ["Sora"],
+            "data-mono": ["JetBrains Mono"],
+            "body-sm": ["Hanken Grotesk"],
+            "label-caps": ["JetBrains Mono"],
+            "display-lg-mobile": ["Sora"]
+          },
+          "spacing": {
+            "margin-mobile": "16px",
+            "stack-sm": "8px",
+            "stack-md": "16px",
+            "stack-lg": "32px",
+            "gutter": "24px",
+            "margin-desktop": "64px"
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-white">
+  
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-surface">
+    <div class="brand-logo mb-4 animate-pulse" style="font-size:32px">APEXGRID</div>
+    <div class="progress-track" style="width:160px"><div class="progress-fill gradient-fill" style="width:100%"></div></div>
+    <p class="label-caps tiny-text cyan-text mt-4">STABILIZING GRID...</p>
+  </div>
+
+  <!-- AUTH PORTAL -->
+  <div id="auth-screen" class="hidden min-h-screen"></div>
+
+  <!-- COMMAND CENTER SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <header class="top-bar flex justify-between items-center px-4 py-3 bg-surface border-b border-white/5">
+      <div class="brand-logo">APEXGRID</div>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-1">
+          <span class="pulse-dot red small"></span>
+          <span class="label-caps" style="font-size:8px">LIVE RACE</span>
+        </div>
+      </div>
+    </header>
+    <main id="page-container" class="flex-1 overflow-y-auto pb-32"></main>
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface/90 backdrop-blur-xl border-t border-white/5 flex justify-around items-center py-4">
+      <button onclick="AG.nav('live')" class="nav-item flex flex-col items-center gap-1"><span class="material-symbols-outlined">explore</span><span class="label-caps" style="font-size:8px">LIVE</span></button>
+      <button onclick="AG.nav('paddock')" class="nav-item flex flex-col items-center gap-1"><span class="material-symbols-outlined">forum</span><span class="label-caps" style="font-size:8px">PADDOCK</span></button>
+      <button onclick="AG.nav('garage')" class="nav-item flex flex-col items-center gap-1"><span class="material-symbols-outlined">build</span><span class="label-caps" style="font-size:8px">GARAGE</span></button>
+      <button onclick="AG.nav('pitwall')" class="nav-item flex flex-col items-center gap-1"><span class="material-symbols-outlined">query_stats</span><span class="label-caps" style="font-size:8px">PITWALL</span></button>
+      <button onclick="AG.nav('chips')" class="nav-item flex flex-col items-center gap-1"><span class="material-symbols-outlined">confirmation_number</span><span class="label-caps" style="font-size:8px">CHIPS</span></button>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { state } from './src/state.js';
+    import { renderLive } from './src/pages/live.js';
+    import { renderPaddock } from './src/pages/paddock.js';
+    import { renderGarage } from './src/pages/garage.js';
+    import { renderPitwall } from './src/pages/pitwall.js';
+    import { renderChips } from './src/pages/chips.js';
+    import { renderAuth } from './src/pages/auth.js';
+
+    const pages = { live: renderLive, paddock: renderPaddock, garage: renderGarage, pitwall: renderPitwall, chips: renderChips };
+
+    window.AG = {
+      nav: function(p) {
+        document.getElementById('page-container').innerHTML = pages[p]();
+        // Staggered init to prevent deadlock
+        setTimeout(() => {
+          import(`./src/pages/${p}.js`).then(m => m.initPage && m.initPage()).catch(() => {});
+        }, 100);
+      },
+      showMainApp: function() {
+        state.isAuthenticated = true;
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        window.AG.nav('live');
+      },
+      showToast: function(msg, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `glass-panel p-md rounded-lg toast-anim fixed top-4 right-4 z-50 border-${type === 'success' ? 'cyan' : 'red'}`;
+        toast.innerHTML = `<p class="label-caps tiny-text ${type === 'success' ? 'cyan-text' : 'primary-text'}">${msg}</p>`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+    };
+
+    // DEFINITIVE BOOT
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const loadingScreen = document.getElementById('loading-screen');
+        if (loadingScreen) loadingScreen.remove(); // NUCLEAR PURGE
+        const auth = document.getElementById('auth-screen');
+        const shell = document.getElementById('app-shell');
+        
+        if (state.isAuthenticated) {
+          shell.classList.remove('hidden');
+          window.AG.nav('live');
+        } else {
+          auth.classList.remove('hidden');
+          auth.innerHTML = renderAuth();
+          // Initialize auth page
+          import('./src/pages/auth.js').then(m => m.initAuthPage && m.initAuthPage()).catch(() => {});
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
